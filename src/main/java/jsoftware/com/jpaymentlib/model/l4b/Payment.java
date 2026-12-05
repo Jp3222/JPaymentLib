@@ -34,6 +34,7 @@ public class Payment {
     private BigDecimal surcharge;
     private BigDecimal total_amount;
     private StringBuilder observations;
+    private int fiscal_year;
 
     public Payment(PaymentSpecificationWrapperDTO dto) {
         this.dto = dto;
@@ -49,6 +50,7 @@ public class Payment {
         this.discount = BigDecimal.ZERO;
         this.surcharge = BigDecimal.ZERO;
         this.total_amount = BigDecimal.ZERO;
+        this.fiscal_year = LocalDate.now().getYear();
     }
 
     public Payment() {
@@ -101,23 +103,21 @@ public class Payment {
         }
 
         int current_month = dto.getCurrent_month();
-        // FECHA ACTUAL
         LocalDate now = LocalDate.now();
 
+        int fiscal_year_int = Integer.compare(fiscal_year, now.getYear());
+        boolean is_pass_or_current_year = fiscal_year_int <= 0;
         // EVALUACIÓN DE VENCIMIENTO PARA RECARGOS
         boolean apply_pay_day = false;
-        if (Func.isNotNull(rulers.getPayday()) && rulers.getPayday() > 0) {
+        if (rulers.getPayday() > 0) {
             int pay_day = rulers.getPayday();
-            // Un mes genera recargo si:
-            // A) El mes a pagar es anterior al mes actual (ej: Enero en curso de Noviembre).
-            // B) Es el mes actual (en curso), pero ya pasó el día límite de pago (ej: estamos a 7 y el payday era 1).
             boolean is_past_month = current_month < now.getMonthValue();
             boolean is_current_month_expired = (current_month == now.getMonthValue()) && (now.getDayOfMonth() > pay_day);
             apply_pay_day = pay_day > 0 && (is_past_month || is_current_month_expired);
         }
 
         // 3. APLICACIÓN DE RECARGOS
-        if (apply_pay_day && rulers.isApply_surcharge()) {
+        if (apply_pay_day && rulers.isApply_surcharge() && is_pass_or_current_year) {
             surcharge = surcharge.add(imports.getSurcharge());
             lbl_surcharge.setApply(rulers.isApply_surcharge());
             total_amount = lbl_surcharge.getTotal(total_amount, imports.getSurcharge());
@@ -184,4 +184,13 @@ public class Payment {
     public StringBuilder getObservations() {
         return observations;
     }
+
+    public int getFiscal_year() {
+        return fiscal_year;
+    }
+
+    public void setFiscal_year(int fiscal_year) {
+        this.fiscal_year = fiscal_year;
+    }
+
 }

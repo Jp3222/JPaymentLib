@@ -33,6 +33,7 @@ public class PaymentInputBuilder {
     // DATOS PARA EL COBRO DE MENSUALIDADES //
     private List<Integer> month_list;
     private int months_paid;
+    private int fiscal_year;
 
     // DATOS PARA EL COBRO DE UN TRAMITE //
     private int process_id;
@@ -55,6 +56,7 @@ public class PaymentInputBuilder {
         this.water_intake_number = null;
         this.month_list = null;
         this.months_paid = -1;
+        this.fiscal_year = -1;
         this.process_id = -1;
         this.process_type_id = -1;
         this.map = null;
@@ -156,6 +158,15 @@ public class PaymentInputBuilder {
 
     public PaymentInputBuilder setMonths_paid(int months_paid) {
         this.months_paid = months_paid;
+        return this;
+    }
+
+    public int getFiscal_year() {
+        return fiscal_year;
+    }
+
+    public PaymentInputBuilder setFiscal_year(int fiscal_year) {
+        this.fiscal_year = fiscal_year;
         return this;
     }
 

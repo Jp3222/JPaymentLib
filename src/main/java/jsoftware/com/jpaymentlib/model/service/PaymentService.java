@@ -133,7 +133,7 @@ public class PaymentService extends AbstractService {
 
         int specification_id = sys_pym.getSpecification(connection, input.getWater_intake_user_id());
 
-        List<PaymentDetailDTO> detail_list = details_service.getDetailList(connection, input.getMonth_list(), specification_id);
+        List<PaymentDetailDTO> detail_list = details_service.getDetailList(connection, input.getMonth_list(), specification_id, input.getFiscal_year());
         if (detail_list.isEmpty()) {
             throw new PaymentException(1, "NO SE PUDO REALIZAR EL DESGLOSE DEL PAGO");
         }

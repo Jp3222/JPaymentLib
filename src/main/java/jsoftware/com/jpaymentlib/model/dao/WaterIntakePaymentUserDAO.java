@@ -8,13 +8,18 @@ import java.sql.Timestamp;
 import java.util.Optional;
 import jsoftware.com.jpaymentlib.model.dto.WaterIntakePaymentUserDTO;
 import jsoftware.com.jutil.db.JDBConnection;
+import jsoftware.com.jutil.model.AbstractDAO;
 
 /**
  * DAO para la gestión y persistencia de WaterIntakePaymentUserDTO.
  *
  * @author juan pablo campos casasanero
  */
-public class WaterIntakePaymentUserDAO {
+public class WaterIntakePaymentUserDAO extends AbstractDAO {
+
+    public WaterIntakePaymentUserDAO(boolean flag_dev_log, String name_module) {
+        super(flag_dev_log, name_module);
+    }
 
     /**
      * Inserta un nuevo registro y enriquece el DTO con el ID autogenerado.

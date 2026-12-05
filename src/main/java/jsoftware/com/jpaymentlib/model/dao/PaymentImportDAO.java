@@ -14,12 +14,17 @@ import java.util.Optional;
 import jsoftware.com.jpaymentlib.model.dto.PaymentImportDTO;
 import jsoftware.com.jpaymentlib.model.exp.PaymentException;
 import jsoftware.com.jutil.db.JDBConnection;
+import jsoftware.com.jutil.model.AbstractDAO;
 
 /**
  *
  * @author juanp
  */
-public class PaymentImportDAO {
+public class PaymentImportDAO extends AbstractDAO {
+
+    public PaymentImportDAO(boolean flag_dev_log, String name_module) {
+        super(flag_dev_log, name_module);
+    }
 
     public Optional<PaymentImportDTO> getImportList(JDBConnection connection, int concept_id) throws SQLException {
         String query = """

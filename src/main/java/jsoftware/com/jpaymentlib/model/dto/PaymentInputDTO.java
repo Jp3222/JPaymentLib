@@ -34,6 +34,7 @@ public class PaymentInputDTO implements Serializable {
     // DATOS PARA EL COBRO DE MENSUALIDADES //
     private List<Integer> month_list;
     private int months_paid;
+    private int fiscal_year;
 
     // DATOS PARA EL COBRO DE UN TRAMITE //
     private int process_id;
@@ -57,6 +58,7 @@ public class PaymentInputDTO implements Serializable {
         this.water_intake_number = builder.getWater_intake_number();
         this.month_list = builder.getMonth_list();
         this.months_paid = builder.getMonths_paid();
+        this.fiscal_year = builder.getFiscal_year();
         this.process_id = builder.getProcess_id();
         this.process_type_id = builder.getProcess_type_id();
         this.map = builder.getMap();
@@ -115,6 +117,14 @@ public class PaymentInputDTO implements Serializable {
         return months_paid;
     }
 
+    public int getFiscal_year() {
+        return fiscal_year;
+    }
+
+    public void setFiscal_year(int fiscal_year) {
+        this.fiscal_year = fiscal_year;
+    }
+
     public int getProcess_id() {
         return process_id;
     }
@@ -138,12 +148,15 @@ public class PaymentInputDTO implements Serializable {
         sb.append("committee_id=").append(committee_id);
         sb.append(", office_id=").append(office_id);
         sb.append(", status_id=").append(status_id);
+        sb.append(", administration_id=").append(administration_id);
         sb.append(", employee_id=").append(employee_id);
         sb.append(", water_intake_user_id=").append(water_intake_user_id);
         sb.append(", user_id=").append(user_id);
+        sb.append(", user_name=").append(user_name);
         sb.append(", water_intake_number=").append(water_intake_number);
         sb.append(", month_list=").append(month_list);
         sb.append(", months_paid=").append(months_paid);
+        sb.append(", fiscal_year=").append(fiscal_year);
         sb.append(", process_id=").append(process_id);
         sb.append(", process_type_id=").append(process_type_id);
         sb.append(", map=").append(map);

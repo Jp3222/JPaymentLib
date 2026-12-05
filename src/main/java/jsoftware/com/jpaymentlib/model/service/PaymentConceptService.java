@@ -40,6 +40,10 @@ public class PaymentConceptService extends AbstractService {
     }
 
     public boolean save(JDBConnection connection, SystemSession ss, PaymentConceptDTO dto) {
+        return save(connection, ss, dto, -1);
+    }
+
+    public boolean save(JDBConnection connection, SystemSession ss, PaymentConceptDTO dto, int transacction_id) {
         boolean res = false;
         try {
             String sequence = pym.getNextValString(connection, "CONCEPTOS_PAGO");
@@ -48,7 +52,7 @@ public class PaymentConceptService extends AbstractService {
             }
 
             int final_employee = ss.getCurrentEmployee().getId();
-            int final_office = Integer.parseInt(ss.getCurrent_instance().getOfficeId());
+            int final_office = ss.getCurrent_instance().getOffice_id();
 
             // 1. Concepto
             dto.setLast_employee_update(final_employee);
@@ -61,6 +65,7 @@ public class PaymentConceptService extends AbstractService {
             }
 
             ProgramHistoryDTO history = ss.getProgramHistoryDTO(115, dto.getId());
+            history.setTransaction_id(transacction_id);
             res = hys.insert(connection, ss, history);
             if (!res) {
                 return returnMessageError("REGISTRO EN BITACORA CORRUPTO");

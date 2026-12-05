@@ -133,7 +133,7 @@ public class PaymentDetailService extends AbstractService {
         return details;
     }
 
-    public List<PaymentDetailDTO> getDetailList(JDBConnection connection, List<Integer> month, int specification_id) throws PaymentException, SQLException {
+    public List<PaymentDetailDTO> getDetailList(JDBConnection connection, List<Integer> month, int specification_id, int fiscal_year) throws PaymentException, SQLException {
         if (month.isEmpty()) {
             throw new PaymentException(1, "LISTA DE ESPECIFICACIONES VACIA");
         }
@@ -187,6 +187,7 @@ public class PaymentDetailService extends AbstractService {
 
             // Instancia del motor analítico
             Payment pym = new Payment(i);
+            pym.setFiscal_year(fiscal_year);
             i.setCurrent_month(k);
             BigDecimal total = pym.calculation();
             detail.setDescription("MENSUALIDAD DEL MES DE " + specification_service.getMonths().get(k - 1).getMonth_name());
@@ -203,8 +204,8 @@ public class PaymentDetailService extends AbstractService {
             detail.setSurcharge(pym.getSurcharge());
             detail.setDiscount(pym.getDiscount());
             detail.setTotal_amount(total);
-            detail.setFiscal_year(now.getYear());
-            detail.setPeriod_date(LocalDate.of(now.getYear(), k, i.getRulers().getPayday()));
+            detail.setFiscal_year(fiscal_year);
+            detail.setPeriod_date(LocalDate.of(fiscal_year, k, i.getRulers().getPayday()));
             // SOLUCIÓN CRÍTICA 3: Agregar el detalle construido a la lista final de retorno
             details.add(detail);
             j++;

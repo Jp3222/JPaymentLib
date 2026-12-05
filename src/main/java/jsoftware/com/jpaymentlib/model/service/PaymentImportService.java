@@ -30,11 +30,15 @@ public class PaymentImportService extends AbstractService {
 
     public PaymentImportService(boolean dev_flag, String process_name) {
         super(dev_flag, process_name);
-        dao = new PaymentImportDAO();
+        dao = new PaymentImportDAO(dev_flag, process_name);
         hys = new HistoryService(dev_flag, process_name);
     }
 
     public boolean save(JDBConnection connection, SystemSession ss, PaymentImportDTO dto) {
+        return save(connection, ss, dto, -1);
+    }
+
+    public boolean save(JDBConnection connection, SystemSession ss, PaymentImportDTO dto, int transaction_id) {
         boolean res = false;
         try {
             int final_employee = ss.getCurrentEmployee().getId();
@@ -48,14 +52,15 @@ public class PaymentImportService extends AbstractService {
                 return false;
             }
 
-            ProgramHistoryDTO history2 = ss.getProgramHistoryDTO(116, dto.getId());
-            if (!hys.insert(connection, ss, history2)) {
+            ProgramHistoryDTO history = ss.getProgramHistoryDTO(116, dto.getId());
+            history.setTransaction_id(transaction_id);
+            if (!hys.insert(connection, ss, history)) {
                 returnMessageError("REGISTRO EN BITACORA CORRUPTO");
                 return false;
             }
 
         } catch (ServiceException | SQLException | UnknownHostException | CorruptInsertionException | KeyNotGenerateException | PaymentException ex) {
-            System.getLogger(PaymentImportService.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            return returnMessageError(ex.getMessage());
         }
         return res;
     }
@@ -65,7 +70,7 @@ public class PaymentImportService extends AbstractService {
         return res;
     }
 
-    Optional<PaymentImportDTO> getImportList(JDBConnection connection, int import_id) throws SQLException {
+    public Optional<PaymentImportDTO> getImportList(JDBConnection connection, int import_id) throws SQLException {
         return dao.getImportList(connection, import_id);
     }
 }
