@@ -5,6 +5,7 @@
 package jsoftware.com.jpaymentlib.model.dto.wrp;
 
 import java.util.List;
+import jsoftware.com.jblue.model.dto.TransactionHistoryDTO;
 import jsoftware.com.jpaymentlib.model.dto.OperationDTO;
 import jsoftware.com.jpaymentlib.model.dto.PaymentDTO;
 import jsoftware.com.jpaymentlib.model.dto.PaymentDetailDTO;
@@ -20,6 +21,7 @@ import jsoftware.com.jpaymentlib.model.dto.PaymentWaterIntakeUserDTO;
  */
 public class PaymentWrapper {
 
+    private TransactionHistoryDTO transaction;
     private PaymentDTO payment;
     private PaymentHeaderDTO header;
     private List<PaymentDetailDTO> detail;
@@ -33,6 +35,11 @@ public class PaymentWrapper {
     private boolean paid;
 
     public PaymentWrapper() {
+        this(null);
+    }
+
+    public PaymentWrapper(TransactionHistoryDTO transaction) {
+        this.transaction = transaction;
         this.payment = null;
         this.header = null;
         this.detail = null;
@@ -44,6 +51,14 @@ public class PaymentWrapper {
         this.specification_list = null;
         this.payment_line = false;
         this.paid = false;
+    }
+
+    public TransactionHistoryDTO getTransaction() {
+        return transaction;
+    }
+
+    public void setTransaction(TransactionHistoryDTO transaction) {
+        this.transaction = transaction;
     }
 
     public PaymentDTO getPayment() {

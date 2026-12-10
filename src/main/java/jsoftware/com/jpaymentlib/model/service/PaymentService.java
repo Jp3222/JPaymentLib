@@ -4,13 +4,21 @@
  */
 package jsoftware.com.jpaymentlib.model.service;
 
+import java.net.UnknownHostException;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import jsoftware.com.jblue.model.abst.AbstractService;
+import jsoftware.com.jblue.model.dto.ProgramHistoryDTO;
+import jsoftware.com.jblue.model.dto.TransactionHistoryDTO;
 import jsoftware.com.jblue.model.exp.DataAccesObjectException;
+import jsoftware.com.jblue.model.exp.ServiceException;
+import jsoftware.com.jblue.model.exp.imp.CorruptInsertionException;
+import jsoftware.com.jblue.model.exp.imp.KeyNotGenerateException;
+import jsoftware.com.jblue.model.service.HistoryService;
+import jsoftware.com.jblue.model.service.TransactionHistoryService;
 import jsoftware.com.jblue.sys.SystemSession;
 import jsoftware.com.jblue.utils.platf.FuncLogs;
 import jsoftware.com.jpaymentlib.model.dao.OperationDAO;
@@ -44,6 +52,9 @@ public class PaymentService extends AbstractService {
     private final PaymentReprintDAO reprin_dao;
     private final OperationDAO operation_dao;
     private final SysPaymentDAO sys_pym;
+    private final PaymentValidationService validation;
+
+    private final HistoryService history;
 
     public PaymentService(boolean dev_flag, String process_name) {
         super(dev_flag, process_name);
@@ -52,9 +63,11 @@ public class PaymentService extends AbstractService {
         header_service = new PaymentHeaderService(dev_flag, process_name);
         line_service = new PaymentLineService(dev_flag, process_name);
         sys_pym = new SysPaymentDAO();
-        user_dao = new PaymentWaterIntakeUserDAO(dev_flag, user_message);
+        user_dao = new PaymentWaterIntakeUserDAO(dev_flag, process_name);
         reprin_dao = new PaymentReprintDAO();
         operation_dao = new OperationDAO();
+        history = new HistoryService(dev_flag, process_name);
+        validation = new PaymentValidationService();
     }
 
     public PaymentWrapper calculate(JDBConnection connection, PaymentInputDTO input) throws PaymentException, SQLException, DataAccesObjectException {
@@ -121,7 +134,6 @@ public class PaymentService extends AbstractService {
 
     private PaymentWrapper getQuoteForMonthly(JDBConnection connection, PaymentInputDTO input) throws PaymentException, SQLException, DataAccesObjectException {
         PaymentWrapper wrp = new PaymentWrapper();
-
         PaymentDTO pym = new PaymentDTO();
         pym.setCommittee_id(input.getCommittee_id());
         pym.setOffice_id(input.getOffice_id());
@@ -130,6 +142,18 @@ public class PaymentService extends AbstractService {
         pym.setAdministration_id(input.getAdministration_id());
         pym.setPayment_type_id(2);
         pym.setObservation("PAGO DE SERVICIO");
+
+        //SE AÑADE OBJETO PARA EL REGISTRO DE TRANSACCIONES
+        TransactionHistoryDTO transaction_dto = new TransactionHistoryDTO();
+        transaction_dto.setType_mov(9);
+        transaction_dto.setModule_id(0);
+        transaction_dto.setAffected_table(143);
+        transaction_dto.setObservation("PAGO DE MENSUALIDAD");
+        transaction_dto.setStatus(34);
+        transaction_dto.setCommittee_id(input.getCommittee_id());
+        transaction_dto.setOffice_id(input.getOffice_id());
+        transaction_dto.setEmployee_id(input.getEmployee_id());
+        wrp.setTransaction(transaction_dto);
 
         int specification_id = sys_pym.getSpecification(connection, input.getWater_intake_user_id());
 
@@ -178,12 +202,13 @@ public class PaymentService extends AbstractService {
      * @param connection
      * @param ss
      * @param pw
+     * @param transaction_id
      * @return
      */
-    public boolean save(JDBConnection connection, SystemSession ss, PaymentWrapper pw) {
+    public boolean save(JDBConnection connection, SystemSession ss, PaymentWrapper pw, int transaction_id) {
         boolean res = false;
-
         try {
+            validation.validImports(connection, ss, pw, transaction_id);
             PaymentDTO payment = pw.getPayment();
             String sequence = payment_dao.getPay(connection);
             //SE ASIGNA LA SECUENCIA DE PAGO
@@ -198,6 +223,12 @@ public class PaymentService extends AbstractService {
             res = payment_dao.insert(connection, payment);
             if (!res) {
                 throw new PaymentException(1, "NO SE GENERO EL REGISTRO DE PAGO");
+            }
+            ProgramHistoryDTO hys_payment = ss.getProgramHistoryDTO(transaction_id, 143, payment.getId(), true);
+            hys_payment.setDescription("EL EMPLEADO: " + payment.getLast_employee_update() + " REGISTRO UN PAGO");
+            res = history.insert(connection, ss, hys_payment);
+            if (!res) {
+                throw new PaymentException(1, "REGISTRO CORRUPTO EN HISTORICO");
             }
             //----------------------------------------------------------------//
             PaymentHeaderDTO header = pw.getHeader();
@@ -260,6 +291,13 @@ public class PaymentService extends AbstractService {
                 if (!res) {
                     throw new PaymentException(5, "NO SE GENERO REGISTRO EL INGRESO");
                 }
+                ProgramHistoryDTO hys_operation = ss.getProgramHistoryDTO(transaction_id, 145, payment.getId(), true);
+                hys_operation.setDescription("EL EMPLEADO: " + payment.getLast_employee_update() + " REGISTRO UN INGRESO");
+                res = history.insert(connection, ss, hys_operation);
+                if (!res) {
+                    throw new PaymentException(2, "REGISTRO CORRUPTO EN HISTORICO");
+                }
+
             }
 
             //SI SE GENERO UNA LINEA DE PAGO SE REGISTRA
@@ -270,11 +308,18 @@ public class PaymentService extends AbstractService {
                 if (!res) {
                     throw new PaymentException(6, "NO SE GENERO LA LINEA DE PAGO");
                 }
+                ProgramHistoryDTO hys_line = ss.getProgramHistoryDTO(transaction_id, 87, (int) line.getId(), true);
+                hys_line.setDescription("EL EMPLEADO: " + payment.getLast_employee_update() + " GENERO UNA LINEA");
+                res = history.insert(connection, ss, hys_line);
+                if (!res) {
+                    throw new PaymentException(3, "REGISTRO CORRUPTO EN HISTORICO");
+                }
             }
-        } catch (SQLException | PaymentException ex) {
+        } catch (SQLException | PaymentException | ServiceException | UnknownHostException | CorruptInsertionException | KeyNotGenerateException ex) {
             FuncLogs.log(getClass(), ex, process_name, "", ex.getMessage());
-            return returnMessageError(ex.getMessage());
+            res = returnMessageError(ex.getMessage());
         }
+
         return res;
     }
 
