@@ -18,7 +18,6 @@ import jsoftware.com.jblue.model.exp.ServiceException;
 import jsoftware.com.jblue.model.exp.imp.CorruptInsertionException;
 import jsoftware.com.jblue.model.exp.imp.KeyNotGenerateException;
 import jsoftware.com.jblue.model.service.HistoryService;
-import jsoftware.com.jblue.model.service.TransactionHistoryService;
 import jsoftware.com.jblue.sys.SystemSession;
 import jsoftware.com.jblue.utils.platf.FuncLogs;
 import jsoftware.com.jpaymentlib.model.dao.OperationDAO;
@@ -320,6 +319,34 @@ public class PaymentService extends AbstractService {
             res = returnMessageError(ex.getMessage());
         }
 
+        return res;
+    }
+
+    public boolean reprint(JDBConnection connection, SystemSession ss, PaymentWrapper pw) {
+        boolean res = false;
+        try {
+            connection.setAutoCommit(false);
+            PaymentReprintDTO reprint = pw.getReprint();
+            reprint.setReprint_count(reprint.getReprint_count() + 1);
+            res = reprin_dao.update(connection, reprint);
+            if (!res) {
+                return returnMessageError("ERROR AL ACTUALIZAR EL CONTADOR");
+            }
+            ProgramHistoryDTO programHistoryDTO = ss.getProgramHistoryDTO(78, reprint.getId(), true);
+            if (reprint.getReprint_count() <= 1) {
+                programHistoryDTO.setDescription("EMISION DEL NUMERO: " + reprint.getReprint_count() + "FORMATO NO: " + reprint.getPayment_id());
+            } else {
+                programHistoryDTO.setDescription("REIMPRESION DEL NUMERO: " + reprint.getReprint_count() + "FORMATO NO: " + reprint.getPayment_id());
+            }
+            res = history.update(connection, ss, programHistoryDTO);
+            connection.commit();
+        } catch (SQLException | ServiceException | UnknownHostException | CorruptInsertionException | KeyNotGenerateException ex) {
+            connection.rollBack();
+            FuncLogs.log(getClass(), ex, process_name, "", ex.getMessage());
+            res = returnMessageError(ex.getMessage());
+        } finally {
+            connection.setAutoCommit(true);
+        }
         return res;
     }
 
